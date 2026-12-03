@@ -80,5 +80,5 @@ Performance_Commerciale/
 
 ## Auteur & liens
 
-* **GitHub :** `[Insérer le lien vers votre profil GitHub]`
-* **LinkedIn :** `[Insérer le lien vers votre profil LinkedIn]`
+* **GitHub :** `https://github.com/kmlkhatim`
+* **LinkedIn :** `https://www.linkedin.com/in/kmlkhatim`
