@@ -1,0 +1,38 @@
+PERFORMANCE COMMERCIALE – tableau de bord KPI interactif (Excel -> Power Query -> Python -> HTML Chart.js)
+
+DOSSIERS
+  Donnees/        Sources Excel D'EXEMPLE (fictives) : Ventes, Devis, Objectifs, Clients. Remplacez par vos exports CRM/ERP (mêmes colonnes).
+  Requetes_M/     Scripts Power Query (M) : 00 paramètre dossier, 01 Ventes, 02 Devis, 03 KPI commerciaux, 04 pipeline + rétention.
+  Python/         creer_donnees_exemple.py, generer_performance.py, dashboard_performance_template.html
+  Export/         dashboard_performance.html (à ouvrir dans le navigateur) + KPI_Performance.xlsx
+  Captures/       images des 4 écrans
+
+UTILISATION
+  1) pip install -r requirements.txt   (une fois)
+  2) python3 Python/generer_performance.py --open      (ou double-clic lancer_dashboard.command sur Mac)
+     Options : --cdn (Chart.js en ligne, fichier léger) | --chartjs CHEMIN | --source AUTRE_DOSSIER | --sample (badge "exemple")
+  3) Le bouton "charger" (menu gauche, bas) recharge un KPI_Performance.xlsx sans relancer Python (internet requis pour SheetJS).
+
+COLONNES ATTENDUES
+  Ventes.xlsx     Commande_ID, Date, Client_ID, Commercial, Equipe, Zone, Famille, Canal, CA_HT, Cout, (Devis_ID)
+  Devis.xlsx      Devis_ID, Client_ID, Commercial, Equipe, Zone, Famille, Canal, Date_Contact, Date_Devis, Date_Signature, Montant, Statut (Gagné/Perdu/En cours), Etape (Prospect/Devis envoyé/Négociation/Gagné/Perdu)
+  Objectifs.xlsx  Mois (1er du mois), Commercial, Objectif_CA
+  Clients.xlsx    Client_ID, Client, Type, Zone, Commercial, Premiere_Commande
+
+ECRANS (4-6 KPI chacun)
+  Vue direction   CA HT, atteinte objectif, marge brute %, conversion, panier moyen, rétention ; leviers d'action automatiques
+  Pipeline        pipeline ouvert/pondéré, conversion, valeur gagnée/perdue, cycle de vente, entonnoir, devis à relancer
+  Commerciaux     classement, atteinte, marge, conversion, cycle, pipeline ; clic sur une ligne = isole le commercial
+  Clients         actifs, nouveaux, CA clients existants, rétention, attrition, top clients, clients à relancer (>90 j)
+
+INTERACTIVITE
+  Filtres (en-tête) : Année, Mois, Commercial, Zone, Famille, Canal. "Comparer à" : période précédente | même période N-1 | objectif.
+  Drill-down : un clic sur une barre (zone, canal, famille, commercial) applique le filtre ; reclic = retire. Le bouton ↺ réinitialise.
+
+FORMULES
+  Panier moyen = CA HT / nb commandes | Marge % = (CA - coût) / CA | Atteinte = CA / objectif (prorata des mois partiels)
+  Conversion = gagnés / (gagnés + perdus), devis créés sur la période | Cycle = signature - 1er contact (devis gagnés)
+  Pipeline pondéré = Σ montant × (10 % prospect, 40 % devis, 70 % négociation) | état à la date d'extraction
+  Rétention (12 mois glissants) = clients actifs entre -24 et -12 mois qui recommandent sur les 12 derniers mois ; attrition = 100 - rétention
+  Objectifs de pilotage (modifiables) : const OBJ dans le template (conv 30 %, marge 36 %, atteinte 100 %, rétention 80 %, cycle 30 j, relance 90 j).
+  Limite : l'objectif n'est affiché que sans filtre zone/famille/canal (il est défini par commercial et par mois).

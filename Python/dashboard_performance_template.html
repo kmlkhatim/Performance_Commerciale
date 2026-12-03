@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Performance commerciale – KPI</title>
+<style>
+:root{
+  --bg:#efe3d3; --ink:#2f1f16; --muted:#7b6556; --card:#fffdf9; --card2:#f8efe3; --line:rgba(91,58,41,.14);
+  --brown:#5b3a29; --brown2:#42281b; --cu:#b45309; --teal:#0f766e; --blue:#1d4ed8; --gold:#d99a1f; --rose:#be3a5b; --ok:#2f855a; --bad:#c0392b;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;overflow:hidden;
+  background:radial-gradient(55% 45% at 90% 0%,rgba(217,154,31,.22),transparent 70%) fixed,radial-gradient(50% 45% at 0% 100%,rgba(15,118,110,.14),transparent 70%) fixed,linear-gradient(160deg,#f6ecde,#e9d8c1) fixed,#efe3d3}
+button,label{font:inherit;cursor:pointer}
+input[type=file]{display:none}
+.app{display:grid;grid-template-columns:78px minmax(0,1fr);height:100vh}
+
+/* ===== menu d'icônes (marron, à gauche) ===== */
+.rail{margin:12px 0 12px 12px;height:calc(100vh - 24px);background:linear-gradient(180deg,#6a4531,#42281b);border-radius:22px;display:flex;flex-direction:column;align-items:center;padding:16px 0;box-shadow:0 10px 30px rgba(66,40,27,.4)}
+.rail .logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#f3c76b,#d99a1f);display:grid;place-items:center;color:#42281b;margin-bottom:18px;box-shadow:0 0 18px rgba(217,154,31,.5)}
+.rail .menu{display:flex;flex-direction:column;gap:10px;align-items:center}
+.rail .menu.bottom{margin-top:auto}
+.rail .menu button,.rail label.rbtn{position:relative;width:46px;height:46px;border:0;border-radius:13px;background:transparent;color:#e6cdb6;display:grid;place-items:center;transition:background .2s,transform .15s,color .2s,box-shadow .2s}
+.rail .menu button:hover,.rail label.rbtn:hover{background:rgba(255,255,255,.1);color:#fff;transform:scale(1.07)}
+.rail .menu button.on{background:linear-gradient(135deg,#f3c76b,#d99a1f);color:#42281b;box-shadow:0 6px 16px rgba(217,154,31,.5)}
+.rail [data-tip]::after{content:attr(data-tip);position:absolute;left:calc(100% + 12px);top:50%;transform:translateY(-50%);background:#2a1a10;color:#fff;font-size:12px;padding:5px 10px;border-radius:7px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s;z-index:20}
+.rail [data-tip]:hover::after{opacity:1}
+
+main{padding:12px 16px 12px 14px;display:flex;flex-direction:column;gap:10px;height:100vh;overflow:hidden;min-width:0}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px 18px;flex:none}
+.brand{font-size:10.5px;text-transform:uppercase;letter-spacing:.16em;color:var(--cu);font-weight:800}
+.top h1{margin:0;font-size:23px;line-height:1.15;letter-spacing:-.01em;color:var(--brown2);font-weight:800}
+.top .sub{color:var(--muted);font-size:12px;font-weight:600}
+.filters{display:flex;flex-wrap:wrap;gap:7px;margin-left:auto}
+.f{display:flex;flex-direction:column;gap:2px}
+.f span{font-size:9.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--brown);font-weight:800}
+.f select{font:inherit;font-size:12.5px;background:#fffdf9;color:var(--ink);border:1px solid rgba(91,58,41,.28);border-radius:9px;padding:4px 22px 4px 8px;min-width:112px;max-width:150px;cursor:pointer}
+.f select.act{border-color:var(--cu);box-shadow:0 0 0 2px rgba(180,83,9,.25);font-weight:700}
+.f select:focus{outline:2px solid var(--brown);outline-offset:1px}
+.srcbox{font-size:11.5px;line-height:1.35;color:var(--muted);text-align:right}.srcbox b{color:var(--brown2)}
+.badge{display:inline-block;font-size:11px;padding:1px 8px;border-radius:10px;background:#fff3dc;color:#9a5b00;border:1px solid rgba(180,83,9,.35);font-weight:700}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;animation:pulse 1.8s infinite}
+#msg{color:var(--bad);font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap;min-height:0}
+.chip{font-size:11.5px;background:var(--brown);color:#fff;border:0;border-radius:12px;padding:2px 10px;font-weight:600}
+.chip::after{content:" ✕";opacity:.7}
+
+.page{display:none;flex-direction:column;gap:10px;flex:1;min-height:0}
+.page.on{display:flex;animation:fadeIn .5s ease-out}
+.nodata-msg{display:none;color:var(--muted);padding:40px;text-align:center;font-weight:700}
+.page.nodata .nodata-msg{display:block}.page.nodata .kpis,.page.nodata .grid{display:none}
+
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;flex:none}
+.kpi{--acc:var(--cu);position:relative;background:var(--card);border-radius:14px;padding:7px 12px;overflow:hidden;box-shadow:0 6px 18px rgba(66,40,27,.14);transition:transform .25s,box-shadow .25s;animation:rise .7s cubic-bezier(.2,.7,.2,1) backwards}
+.kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--acc)}
+.kpi.t1{--acc:var(--teal)}.kpi.t2{--acc:var(--gold)}.kpi.t3{--acc:var(--blue)}.kpi.t4{--acc:var(--rose)}
+.kpi.ok{--acc:var(--ok)}.kpi.bad{--acc:var(--bad)}
+.kpi:hover,.panel:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgba(66,40,27,.22)}
+.kpi .l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .v{font-size:23px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:var(--brown2);white-space:nowrap}
+.kpi.ok .v{color:var(--ok)}.kpi.bad .v{color:var(--bad)}
+.kpi .d{font-size:11px;color:var(--muted);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.panel{background:var(--card);border-radius:14px;padding:10px 13px;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;box-shadow:0 6px 18px rgba(66,40,27,.14);transition:transform .25s,box-shadow .25s;animation:rise .7s cubic-bezier(.2,.7,.2,1) backwards}
+.grid .panel:nth-child(2){animation-delay:.1s}.grid .panel:nth-child(3){animation-delay:.2s}.grid .panel:nth-child(4){animation-delay:.3s}.grid .panel:nth-child(5){animation-delay:.4s}
+.panel h2{font-size:13.5px;margin:0 0 2px;display:flex;align-items:center;gap:8px;color:var(--brown2)}
+.panel h2::before{content:"";width:4px;height:14px;border-radius:2px;background:linear-gradient(var(--gold),var(--cu))}
+.panel p{margin:0 0 4px;color:var(--muted);font-size:12px}
+.wide{grid-column:span 2}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);margin-bottom:2px;min-height:15px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.cv{flex:1;min-height:0;position:relative}
+.cv.nodata canvas{display:none}
+.cv.nodata::after{content:attr(data-empty);position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);text-align:center;padding:0 12px}
+.tablewrap{flex:1;min-height:0;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th,td{padding:3px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{font-size:10.5px;text-transform:uppercase;color:var(--cu);letter-spacing:.06em;position:sticky;top:0;background:var(--card2)}
+td.n,th.n{text-align:right}
+tbody tr{transition:background .2s}tbody tr:hover{background:rgba(217,154,31,.16)}
+tr.click{cursor:pointer}tr.sel{background:rgba(180,83,9,.14)}
+td.r{color:var(--bad);font-weight:700}td.g{color:var(--ok);font-weight:600}td.a{color:var(--cu);font-weight:600}
+.empty{color:var(--muted);padding:20px;text-align:center}
+.acts{display:flex;flex-direction:column;gap:6px;overflow:auto;flex:1;min-height:0}
+.act{display:flex;gap:9px;align-items:flex-start;padding:6px 9px;border-radius:10px;background:var(--card2);border-left:5px solid var(--muted);font-size:12px;line-height:1.35}
+.act.r{border-color:var(--bad)}.act.o{border-color:var(--gold)}.act.g{border-color:var(--ok)}
+.act b{display:block;color:var(--brown2);font-size:12.5px}.act small{color:var(--muted);font-size:11.5px}
+
+@keyframes rise{from{opacity:0;transform:translateY(18px) scale(.98)}}
+@keyframes fadeIn{from{opacity:0}}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(47,133,90,.6)}100%{box-shadow:0 0 0 8px rgba(47,133,90,0)}}
+tbody tr.fade{animation:fadeIn .6s ease-out backwards}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (max-height:820px) and (min-width:1001px){.kpi{padding:5px 11px}.kpi .v{font-size:20px}.kpi .d{font-size:10.5px}.kpis{gap:6px}.top h1{font-size:20px}main{gap:7px}.f select{padding:3px 20px 3px 7px}}
+@media (max-width:1250px) and (min-width:1001px){.kpi .v{font-size:19px}.f select{min-width:96px}}
+@media (max-width:1000px),(max-height:620px){
+  body{overflow:auto}.app{display:block;height:auto}
+  .rail{height:auto;margin:8px;flex-direction:row;padding:8px 14px;border-radius:16px}.rail .menu{flex-direction:row}.rail .menu.bottom{margin:0 0 0 auto}.rail .logo{display:none}.rail [data-tip]::after{display:none}
+  main{height:auto;overflow:visible}.page{flex:none}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}.grid{display:flex;flex-direction:column}
+  .panel{overflow:visible}.cv{flex:none;height:260px}.filters{margin-left:0}.srcbox{text-align:left}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<nav class="rail" aria-label="Menu">
+  <div class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M3 17l5-5 4 4 8-9v4h2V4h-7v2h4l-7 8-4-4-6 6z"/></svg></div>
+  <div class="menu" id="tabs">
+    <button type="button" data-p="dir" class="on" data-tip="Vue direction" aria-label="Vue direction"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M4 20V10h3.5v10zm6.250 0V4h3.500v16zM16.500 20v-7H20v7z"/></svg></button>
+    <button type="button" data-p="pipe" data-tip="Pipeline &amp; conversion" aria-label="Pipeline et conversion"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></svg></button>
+    <button type="button" data-p="com" data-tip="Commerciaux" aria-label="Commerciaux"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zm7 .5a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM9 13c-3 0-6 1.5-6 4v2h12v-2c0-2.500-3-4-6-4zm7.500.2c2.700.2 5.500 1.500 5.500 3.800v2h-5v-2c0-1.600-.4-2.900-1.200-3.900.2 0 .5.100.7.100z"/></svg></button>
+    <button type="button" data-p="cli" data-tip="Clients &amp; fidélisation" aria-label="Clients et fidélisation"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 21s-8-5.200-8-11a4.500 4.500 0 0 1 8-2.800A4.500 4.500 0 0 1 20 10c0 5.800-8 11-8 11z"/></svg></button>
+  </div>
+  <div class="menu bottom">
+    <label class="rbtn" data-tip="Charger les KPI (KPI_Performance.xlsx)"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 3 6.500 8.500l1.400 1.400L11 6.800V16h2V6.800l3.100 3.100 1.400-1.400zM5 18v2h14v-2z"/></svg><input type="file" id="file" accept=".xlsx"></label>
+    <button type="button" id="reset" data-tip="Réinitialiser les filtres" aria-label="Réinitialiser"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M12 5V2L7 6.500 12 11V8a5 5 0 1 1-5 5H5a7 7 0 1 0 7-8z"/></svg></button>
+  </div>
+</nav>
+<main>
+  <header class="top">
+    <div class="ttl"><div class="brand">Performance commerciale</div><h1 id="ptitle">Vue direction</h1><div class="sub" id="count"></div><div class="srcbox" style="text-align:left"><span class="dot"></span><b id="srcName"></b><br>Dernière vente : <b id="refDate"></b> <span class="badge" id="sampleBadge">données d'exemple</span><div id="msg"></div></div></div>
+    <div class="filters">
+      <label class="f"><span>Année</span><select id="lAnnee"></select></label>
+      <label class="f"><span>Mois</span><select id="lMois"></select></label>
+      <label class="f"><span>Commercial</span><select id="lCom"></select></label>
+      <label class="f"><span>Zone</span><select id="lZone"></select></label>
+      <label class="f"><span>Famille</span><select id="lFam"></select></label>
+      <label class="f"><span>Canal</span><select id="lCanal"></select></label>
+      <label class="f"><span>Comparer à</span><select id="lCmp"><option value="prev">Période précédente</option><option value="n1">Même période N-1</option><option value="obj">Objectif</option></select></label>
+    </div>
+  </header>
+
+  <section class="page on" data-p="dir">
+    <div class="nodata-msg">Aucune vente pour ce filtre.</div>
+    <div class="kpis" id="k-dir"></div>
+    <div class="grid">
+      <div class="panel wide"><h2 id="h-d1">CA HT et objectif par mois</h2><p>Barres : CA HT (k MAD). Ligne : objectif mensuel (visible sans filtre zone / famille / canal).</p><div class="cv"><canvas id="c-d1"></canvas></div></div>
+      <div class="panel"><h2>CA par zone</h2><p>Cliquez une barre pour filtrer (drill-down).</p><div class="cv"><canvas id="c-d2"></canvas></div></div>
+      <div class="panel"><h2>CA par canal</h2><p>Boutique, site web, prospection (k MAD).</p><div class="cv"><canvas id="c-d3"></canvas></div></div>
+      <div class="panel"><h2>CA et marge par famille</h2><p>Barres : CA (k MAD). Marge dans l'infobulle.</p><div class="cv"><canvas id="c-d4"></canvas></div></div>
+      <div class="panel"><h2>Leviers d'action</h2><p>Un écart = un levier concret.</p><div class="acts" id="acts"></div></div>
+    </div>
+  </section>
+
+  <section class="page" data-p="pipe">
+    <div class="nodata-msg">Aucune opportunité pour ce filtre.</div>
+    <div class="kpis" id="k-pipe"></div>
+    <div class="grid">
+      <div class="panel"><h2>Entonnoir de vente</h2><p>Opportunités créées sur la période.</p><div class="cv"><canvas id="c-p1"></canvas></div></div>
+      <div class="panel"><h2>Pipeline ouvert par commercial</h2><p>Valeur (k MAD) par étape, à ce jour. Cliquez pour filtrer.</p><div class="legend" id="lg-p2"></div><div class="cv"><canvas id="c-p2"></canvas></div></div>
+      <div class="panel"><h2>Taux de conversion par commercial</h2><p>Gagné ÷ (gagné + perdu). Pointillé = objectif.</p><div class="cv"><canvas id="c-p3"></canvas></div></div>
+      <div class="panel"><h2>Cycle de vente par famille</h2><p>Jours entre 1er contact et signature. Pointillé = objectif.</p><div class="cv"><canvas id="c-p4"></canvas></div></div>
+      <div class="panel wide"><h2>Devis en cours à relancer</h2><p>Les 10 plus gros, du plus ancien contact au plus récent en cas d'égalité de montant.</p><div class="tablewrap" id="t-p"></div></div>
+    </div>
+  </section>
+
+  <section class="page" data-p="com">
+    <div class="nodata-msg">Aucune vente pour ce filtre.</div>
+    <div class="kpis" id="k-com"></div>
+    <div class="grid">
+      <div class="panel"><h2 id="h-m1">Atteinte de l'objectif par commercial</h2><p id="p-m1">CA ÷ objectif de la période. Pointillé = 100 %.</p><div class="cv"><canvas id="c-m1"></canvas></div></div>
+      <div class="panel"><h2>Taux de marge brute par commercial</h2><p>Pointillé = objectif de marge.</p><div class="cv"><canvas id="c-m2"></canvas></div></div>
+      <div class="panel"><h2>CA mensuel par commercial</h2><p>Évolution (k MAD).</p><div class="legend" id="lg-m3"></div><div class="cv"><canvas id="c-m3"></canvas></div></div>
+      <div class="panel wide"><h2>Classement des commerciaux</h2><p>Cliquez une ligne pour isoler un commercial et voir ses commandes.</p><div class="tablewrap" id="t-m"></div></div>
+      <div class="panel"><h2>Dernières commandes</h2><p>Détail selon les filtres actifs.</p><div class="tablewrap" id="t-m2"></div></div>
+    </div>
+  </section>
+
+  <section class="page" data-p="cli">
+    <div class="nodata-msg">Aucun client pour ce filtre.</div>
+    <div class="kpis" id="k-cli"></div>
+    <div class="grid">
+      <div class="panel wide"><h2>CA : nouveaux clients vs clients récurrents</h2><p>Nouveau = commande passée dans le mois de la 1re commande (k MAD).</p><div class="legend" id="lg-c1"></div><div class="cv"><canvas id="c-c1"></canvas></div></div>
+      <div class="panel"><h2>Top 10 clients</h2><p>CA HT sur la période (k MAD).</p><div class="cv"><canvas id="c-c2"></canvas></div></div>
+      <div class="panel wide"><h2>Meilleurs clients</h2><p>Classés par CA sur la période.</p><div class="tablewrap" id="t-c"></div></div>
+      <div class="panel"><h2>Clients à relancer</h2><p>Sans commande depuis plus de 90 jours, classés par CA historique.</p><div class="tablewrap" id="t-c2"></div></div>
+    </div>
+  </section>
+</main>
+</div>
+
+<!--CHARTJS-->
+<script id="sample" type="application/json">{"ventes":[],"devis":[],"objectifs":[],"clients":[],"ref":"2026-01-01","source":"","sample":true}</script>
+<script>
+/* ---------- Objectifs (modifiables) ---------- */
+const OBJ = { conv:30, marge:36, atteinte:100, retention:80, cycle:30, relance:90 };
+const POIDS = { "Prospect":.10, "Devis envoyé":.40, "Négociation":.70 };
+const DEVISE = "MAD";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const COL = { cu:"#b45309", teal:"#0f766e", blue:"#1d4ed8", gold:"#d99a1f", rose:"#be3a5b", brown:"#5b3a29", ok:"#2f855a", bad:"#c0392b", muted:"#7b6556", grid:"rgba(91,58,41,.12)", ink:"#2f1f16" };
+const PAL = [COL.cu, COL.teal, COL.blue, COL.gold, COL.rose, COL.brown];
+const ETC = { "Prospect":COL.gold, "Devis envoyé":COL.blue, "Négociation":COL.teal };
+const MN = ["janv.","févr.","mars","avr.","mai","juin","juil.","août","sept.","oct.","nov.","déc."];
+
+/* ---------- Données & filtres ---------- */
+let D = {}, REF = "", MIN = "", PAGE = "dir", CL = {};
+const F = { annee:"", mois:"", com:"", zone:"", fam:"", canal:"", cmp:"prev" };
+function loadSample(){
+  const s = JSON.parse($("sample").textContent);
+  D = { ventes:s.ventes || [], devis:s.devis || [], objectifs:s.objectifs || [], clients:s.clients || [] };
+  REF = s.ref; $("srcName").textContent = s.source || "Données"; $("sampleBadge").style.display = s.sample ? "" : "none";
+}
+const isoDate = d => new Date(d.getTime() + 12 * 3600e3).toISOString().slice(0, 10);
+async function handleFiles(files){
+  const msg = $("msg"); msg.textContent = "Lecture…";
+  try {
+    if (!window.XLSX){ await new Promise((ok, ko) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"; s.onload = ok; s.onerror = () => ko(new Error("Bibliothèque Excel (SheetJS) non chargée : internet requis.")); document.head.appendChild(s); }); }
+    const wb = XLSX.read(await files[0].arrayBuffer(), { cellDates:true });
+    const get = n => wb.SheetNames.includes(n) ? XLSX.utils.sheet_to_json(wb.Sheets[n], { defval:null, raw:true }).map(r => { for (const k in r) if (r[k] instanceof Date) r[k] = isoDate(r[k]); return r; }) : [];
+    const v = get("KPI_Ventes"); if (!v.length) throw new Error("Feuille KPI_Ventes introuvable : chargez KPI_Performance.xlsx.");
+    D = { ventes:v, devis:get("KPI_Devis"), objectifs:get("KPI_Objectifs"), clients:get("KPI_Clients") };
+    REF = v.reduce((m, r) => r.Date > m ? r.Date : m, ""); $("srcName").textContent = files[0].name; $("sampleBadge").style.display = "none"; msg.textContent = ""; start();
+  } catch (e) { msg.textContent = e.message; }
+}
+$("file").addEventListener("change", e => e.target.files.length && handleFiles([...e.target.files]));
+
+/* ---------- Outils ---------- */
+const sum = (a, f) => a.reduce((s, r) => s + (f(r) || 0), 0);
+const avg = (a, f) => { const v = a.filter(r => f(r) != null); return v.length ? sum(v, f) / v.length : null; };
+const fr = (v, d = 0) => v == null || !isFinite(v) ? "n/d" : Number(v).toLocaleString("fr-FR", { minimumFractionDigits:d, maximumFractionDigits:d });
+const pct = v => v == null || !isFinite(v) ? "n/d" : fr(v, 1) + " %";
+const mad = (v, d = 0) => v == null || !isFinite(v) ? "n/d" : fr(v, d) + " " + DEVISE;
+const kmad = v => v == null || !isFinite(v) ? "n/d" : Math.abs(v) >= 1e6 ? fr(v / 1e6, 2) + " M " + DEVISE : fr(v / 1000, 0) + " k " + DEVISE;
+const div = (a, b) => b ? a / b : null;
+const dateFR = s => s ? String(s).split("-").reverse().join("/") : "";
+const uniq = a => [...new Set(a.filter(x => x != null && x !== ""))].sort((a, b) => String(a).localeCompare(String(b), "fr"));
+const K = (l, n, f, d, s = "") => ({ l, n, f, d, s, v: n == null || !isFinite(n) ? "n/d" : f(n) });
+const T = (l, v, d, s = "") => ({ l, n:null, f:String, d, s, v });
+const goal = (v, obj, higher = true) => v == null ? "" : ((higher ? v >= obj : v <= obj) ? "ok" : "bad");
+const monthLabel = (m, multi) => MN[+m.slice(5, 7) - 1] + (multi ? " " + m.slice(2, 4) : "");
+const grp = (rows, kf) => { const g = new Map(); rows.forEach(r => { const k = kf(r); if (!g.has(k)) g.set(k, []); g.get(k).push(r); }); return g; };
+const tbl = (head, body) => `<table><thead><tr>${head.map(h => `<th class="${h[1] || ""}">${esc(h[0])}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table>`;
+const legend = (id, labels, colors) => { $(id).innerHTML = labels.map((l, i) => `<span><i style="background:${colors[i]}"></i>${esc(l)}</span>`).join(""); };
+const rowsHtml = (rows, f) => rows.length ? rows.map(f).join("") : `<tr><td class="empty" colspan="12">Aucune donnée</td></tr>`;
+const utc = s => new Date(s + "T00:00:00Z"), iso = d => d.toISOString().slice(0, 10);
+const addDays = (s, n) => iso(new Date(utc(s).getTime() + n * 864e5)), daysBetween = (a, b) => Math.round((utc(b) - utc(a)) / 864e5);
+const shiftY = (s, n) => (+s.slice(0, 4) + n) + s.slice(4);
+const monthEnd = (y, m) => iso(new Date(Date.UTC(+y, +m, 0)));
+const ymOf = s => s.slice(0, 7);
+const hl = (name, sel, c) => !sel || name === sel ? c : c + "55";
+
+/* Période courante et période de comparaison */
+function range(){
+  let a = MIN, b = REF;
+  if (F.annee && F.mois){ a = F.annee + "-" + F.mois + "-01"; b = monthEnd(F.annee, F.mois); }
+  else if (F.annee){ a = F.annee + "-01-01"; b = F.annee + "-12-31"; }
+  if (b > REF) b = REF; if (a < MIN) a = MIN;
+  return [a, b];
+}
+function cmpRange(a, b){
+  if (F.cmp === "obj") return null;
+  if (F.cmp === "n1") return [shiftY(a, -1), shiftY(b, -1)];
+  if (F.mois && F.annee){ const pm = +F.mois === 1 ? [+F.annee - 1, 12] : [+F.annee, +F.mois - 1]; const s = pm[0] + "-" + String(pm[1]).padStart(2, "0"); return [s + "-01", monthEnd(pm[0], pm[1])]; }
+  if (F.annee) return [shiftY(a, -1), shiftY(b, -1)];
+  return null;
+}
+const cmpLabel = () => F.cmp === "n1" ? "vs N-1" : F.cmp === "obj" ? "vs objectif" : (F.mois ? "vs mois précédent" : "vs année précédente");
+const dimOk = r => (!F.com || r.Commercial === F.com) && (!F.zone || r.Zone === F.zone) && (!F.fam || r.Famille === F.fam) && (!F.canal || r.Canal === F.canal);
+const inR = (s, a, b) => s != null && s >= a && s <= b;
+const Vr = (a, b, all) => D.ventes.filter(r => inR(r.Date, a, b) && (all || dimOk(r)));
+const Dr = (a, b) => D.devis.filter(r => inR(r.Date_Contact, a, b) && dimOk(r));
+/* Objectif prorata (mois partiels) ; seulement avec le filtre commercial */
+function objectif(a, b){
+  if (F.zone || F.fam || F.canal || !D.objectifs.length) return null;
+  return sum(D.objectifs.filter(o => !F.com || o.Commercial === F.com), o => { const m0 = o.Mois + "-01", m1 = monthEnd(o.Mois.slice(0, 4), o.Mois.slice(5, 7)), lo = a > m0 ? a : m0, hi = b < m1 ? b : m1;
+    return hi < lo ? 0 : o.Objectif_CA * (daysBetween(lo, hi) + 1) / (daysBetween(m0, m1) + 1); });
+}
+const conv = ds => { const c = ds.filter(d => d.Statut !== "En cours"); return c.length ? 100 * c.filter(d => d.Statut === "Gagné").length / c.length : null; };
+function delta(cur, prev, higher = true, pts = false){
+  if (F.cmp === "obj" || cur == null || prev == null || !prev) return null;
+  const dv = pts ? cur - prev : 100 * (cur / prev - 1), good = higher ? dv >= 0 : dv <= 0;
+  return { txt:(dv >= 0 ? "▲ +" : "▼ ") + fr(dv, 1) + (pts ? " pt " : " % ") + cmpLabel(), cls:good ? "ok" : "bad" };
+}
+/* Rétention sur 12 mois glissants à la fin de période : clients actifs entre b-729 et b-365 qui recommandent entre b-364 et b */
+function retention(a, b){
+  const pb = addDays(b, -365); if (pb < MIN) return { rate:null, n:0 };
+  const pa = addDays(b, -729), ca = addDays(b, -364), base = new Set(Vr(pa, pb).map(r => r.Client_ID)); if (!base.size) return { rate:null, n:0 };
+  const cur = new Set(Vr(ca, b).map(r => r.Client_ID)); let k = 0; base.forEach(c => { if (cur.has(c)) k++; });
+  return { rate:100 * k / base.size, n:base.size, kept:k };
+}
+const CMPSTAT = (rows) => { const ca = sum(rows, r => r.CA_HT); return { ca, marge:div(100 * sum(rows, r => r.Marge), ca), panier:div(ca, rows.length) }; };
+
+/* ---------- Graphiques ---------- */
+const CH = {};
+const hasChart = typeof Chart !== "undefined";
+if (hasChart){
+  Chart.defaults.font.family = 'system-ui,-apple-system,"Segoe UI",Arial,sans-serif'; Chart.defaults.font.size = 11; Chart.defaults.color = COL.muted;
+  Chart.defaults.plugins.legend.display = false;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) Chart.defaults.animation = false; else { Chart.defaults.animation.duration = 900; Chart.defaults.animation.easing = "easeOutQuart"; }
+  Chart.register({ id:"targetLine", afterDatasetsDraw(chart, args, o){
+    if (!o || !o.values || !o.values.length) return;
+    const { ctx, chartArea, scales } = chart, horiz = chart.options.indexAxis === "y";
+    ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = "rgba(47,31,22,.7)"; ctx.lineWidth = 1.2;
+    o.values.forEach(v => { const p = (horiz ? scales.x : scales.y).getPixelForValue(v); ctx.beginPath();
+      if (horiz){ ctx.moveTo(p, chartArea.top); ctx.lineTo(p, chartArea.bottom); } else { ctx.moveTo(chartArea.left, p); ctx.lineTo(chartArea.right, p); } ctx.stroke(); });
+    ctx.restore(); } });
+  Chart.register({ id:"valueLabels", afterDatasetsDraw(chart, args, o){
+    if (!o || !o.show) return;
+    const { ctx } = chart, horiz = chart.options.indexAxis === "y";
+    ctx.save(); ctx.font = "600 11px system-ui,Arial,sans-serif"; ctx.fillStyle = COL.ink;
+    chart.data.datasets.forEach((ds, di) => { const meta = chart.getDatasetMeta(di); if (meta.hidden || ds.type === "line") return;
+      meta.data.forEach((el, i) => { const v = ds.data[i]; if (v == null) return; const t = o.fmt ? o.fmt(v) : String(v);
+        if (horiz){ ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(t, el.x + 6, el.y); } else { ctx.textAlign = "center"; ctx.textBaseline = "bottom"; ctx.fillText(t, el.x, el.y - 4); } }); });
+    ctx.restore(); } });
+}
+function mk(id, cfg, hasData, empty){
+  const cv = $(id), box = cv.parentElement;
+  if (CH[id]){ CH[id].destroy(); delete CH[id]; }
+  box.classList.toggle("nodata", !hasData); box.dataset.empty = empty || "Aucune donnée pour ce filtre";
+  if (!hasData || !hasChart) return;
+  CH[id] = new Chart(cv, cfg);
+}
+function clickOpts(o){
+  if (!o.click) return {};
+  return { onClick:(e, els) => { if (els.length) o.click(els[0].index); }, onHover:(e, els) => { const t = e.native && e.native.target; if (t) t.style.cursor = els.length ? "pointer" : "default"; } };
+}
+function barCfg(o){
+  const horiz = !!o.h;
+  const vAxis = Object.assign({ min:o.min ?? 0, grid:{ color:COL.grid }, border:{ display:false }, stacked:!!o.stack, ticks:{} }, o.max != null ? { max:o.max } : {});
+  if (o.tick) vAxis.ticks.callback = o.tick;
+  const cAxis = { grid:{ display:false }, stacked:!!o.stack, ticks:{ maxRotation:0, autoSkip:!horiz, maxTicksLimit:14, font:{ size:horiz ? 10 : 11 } } };
+  return { type:"bar",
+    data:{ labels:o.labels, datasets:o.sets.map(s => Object.assign({ label:s.label, data:s.data, backgroundColor:s.colors || s.color, borderRadius:o.stack ? 0 : 5, maxBarThickness:o.thick || (horiz ? 18 : 34) }, s.line ? { type:"line", borderColor:s.color, backgroundColor:s.color, borderWidth:2.5, pointRadius:2.5, tension:.2, order:0, borderRadius:0 } : {})) },
+    options:Object.assign({ responsive:true, maintainAspectRatio:false, indexAxis:horiz ? "y" : "x", layout:{ padding:{ top:14, right:horiz ? 56 : 8 } },
+      scales:horiz ? { x:vAxis, y:cAxis } : { x:cAxis, y:vAxis },
+      plugins:{ legend:{ display:false }, targetLine:{ values:o.target || [] }, valueLabels:{ show:!!o.vals, fmt:o.fmt }, tooltip:{ callbacks:o.tip ? { label:o.tip } : {} } } }, clickOpts(o)) };
+}
+function lineCfg(o){
+  return { type:"line",
+    data:{ labels:o.labels, datasets:o.sets.map(s => ({ label:s.label, data:s.data, borderColor:s.color, backgroundColor:s.color, borderWidth:2.5, pointRadius:o.noPts ? 0 : 2.5, pointHoverRadius:5, tension:.25, spanGaps:true })) },
+    options:{ responsive:true, maintainAspectRatio:false, layout:{ padding:{ top:14, right:14 } },
+      scales:{ x:{ grid:{ display:false }, ticks:{ maxRotation:0, autoSkip:true, maxTicksLimit:12 } }, y:Object.assign({ min:o.min ?? 0, grid:{ color:COL.grid }, border:{ display:false }, ticks:o.tick ? { callback:o.tick } : {} }, o.max != null ? { max:o.max } : {}) },
+      plugins:{ legend:{ display:false }, targetLine:{ values:o.target || [] }, tooltip:{ callbacks:o.tip ? { label:o.tip } : {} } } } };
+}
+
+/* ---------- KPI animés ---------- */
+let KP = [];
+function showKpis(id, list){
+  KP = list;
+  $(id).innerHTML = list.map((k, i) => `<div class="kpi t${i % 5} ${k.s}" style="animation-delay:${i * 60}ms"><div class="l">${esc(k.l)}</div><div class="v" data-i="${i}">${esc(k.v)}</div><div class="d" title="${esc(k.d)}">${esc(k.d)}</div></div>`).join("");
+}
+function countUp(){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.querySelectorAll(".page.on .kpi .v").forEach(el => {
+    const k = KP[+el.dataset.i]; if (!k || k.n == null || !isFinite(k.n)) return;
+    const t0 = performance.now() + el.dataset.i * 60, dur = 900; el.textContent = k.f(0);
+    const step = now => { const p = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - p, 3); el.textContent = k.f(k.n * e); if (p < 1) requestAnimationFrame(step); else el.textContent = k.v; };
+    requestAnimationFrame(step);
+  });
+}
+/* Drill-down : un clic sur une barre ou une ligne bascule le filtre correspondant */
+function drill(key, val){ F[key] = F[key] === val ? "" : val; syncSelects(); render(); }
+
+/* =================== 1. Vue direction =================== */
+function pgDir(){
+  const [a, b] = range(), cr = cmpRange(a, b), rows = Vr(a, b), dv = Dr(a, b);
+  $("count").textContent = dateFR(a) + " → " + dateFR(b) + " · " + fr(rows.length) + " commandes · " + fr(new Set(rows.map(r => r.Client_ID)).size) + " clients";
+  const cur = CMPSTAT(rows), prv = cr ? CMPSTAT(Vr(cr[0], cr[1])) : null, ob = objectif(a, b), att = ob ? 100 * cur.ca / ob : null, cv = conv(dv), cvp = cr ? conv(Dr(cr[0], cr[1])) : null, rt = retention(a, b);
+  const dCa = prv && prv.ca ? delta(cur.ca, prv.ca) : null, dMg = prv ? delta(cur.marge, prv.marge, true, true) : null, dPa = prv ? delta(cur.panier, prv.panier) : null, dCv = delta(cv, cvp, true, true);
+  showKpis("k-dir", [
+    K("Chiffre d'affaires HT", cur.ca, kmad, F.cmp === "obj" ? (ob ? "Objectif : " + kmad(ob) : "Objectif : filtre non géré") : dCa ? dCa.txt : "Comparaison : n/d", F.cmp === "obj" ? goal(att, OBJ.atteinte) : dCa ? dCa.cls : ""),
+    K("Atteinte de l'objectif", att, pct, ob ? "CA ÷ objectif (prorata du mois en cours)" : "Disponible sans filtre zone / famille / canal", goal(att, OBJ.atteinte)),
+    K("Taux de marge brute", cur.marge, pct, dMg ? dMg.txt : "Objectif ≥ " + OBJ.marge + " %", dMg && F.cmp !== "obj" ? goal(cur.marge, OBJ.marge) : goal(cur.marge, OBJ.marge)),
+    K("Taux de conversion", cv, pct, dCv ? dCv.txt : "Objectif ≥ " + OBJ.conv + " % · devis clos", goal(cv, OBJ.conv)),
+    K("Panier moyen", cur.panier, v => mad(v), dPa ? dPa.txt : "CA ÷ nombre de commandes", dPa ? dPa.cls : ""),
+    K("Rétention (12 mois glissants)", rt.rate, pct, rt.rate == null ? "Historique < 12 mois" : fr(rt.kept) + " / " + fr(rt.n) + " clients revenus · objectif ≥ " + OBJ.retention + " %", goal(rt.rate, OBJ.retention))
+  ]);
+  const hasData = rows.length > 0;
+  const daily = !!F.mois;
+  if (daily){ const g = [...grp(rows, r => r.Date)].map(([k, v]) => [k, sum(v, r => r.CA_HT)]).sort(); $("h-d1").textContent = "CA HT par jour";
+    mk("c-d1", barCfg({ labels:g.map(x => x[0].slice(8)), sets:[{ label:"CA HT", color:COL.cu, data:g.map(x => Math.round(x[1])) }], tip:c => " " + mad(c.parsed.y) }), hasData);
+  } else { const ms = uniq(rows.map(r => ymOf(r.Date))), multi = new Set(ms.map(m => m.slice(0, 4))).size > 1; $("h-d1").textContent = "CA HT et objectif par mois";
+    const caM = m => sum(rows.filter(r => ymOf(r.Date) === m), r => r.CA_HT), obM = ms.map(m => objectif(m > ymOf(a) ? m + "-01" : a, m < ymOf(b) ? monthEnd(m.slice(0, 4), m.slice(5, 7)) : b));
+    const sets = [{ label:"CA HT", color:COL.cu, data:ms.map(m => Math.round(caM(m) / 100) / 10) }];
+    if (obM.every(x => x != null)) sets.push({ label:"Objectif", line:true, color:COL.teal, data:obM.map(x => Math.round(x / 100) / 10) });
+    mk("c-d1", barCfg({ labels:ms.map(m => monthLabel(m, multi)), sets, tip:c => " " + c.dataset.label + " : " + fr(c.parsed.y, 1) + " k" + DEVISE }), hasData); }
+  const dim = (key, id, field, colorOf, extra) => { const g = [...grp(rows, r => r[field])].map(([k, v]) => ({ k, ca:sum(v, r => r.CA_HT), mg:div(100 * sum(v, r => r.Marge), sum(v, r => r.CA_HT)) })).sort((x, y) => y.ca - x.ca);
+    mk(id, barCfg({ h:true, labels:g.map(x => x.k), sets:[{ label:"CA HT", colors:g.map((x, i) => hl(x.k, F[key], colorOf(x.k, i))), data:g.map(x => Math.round(x.ca / 100) / 10) }], vals:true, fmt:v => fr(v, 0) + " k", click:i => drill(key, g[i].k),
+      tip:c => " " + fr(c.parsed.x, 1) + " k" + DEVISE + " · marge " + pct(g[c.dataIndex].mg) }), g.length > 0); };
+  dim("zone", "c-d2", "Zone", (k, i) => PAL[i % PAL.length]);
+  dim("canal", "c-d3", "Canal", (k, i) => PAL[(i + 1) % PAL.length]);
+  dim("fam", "c-d4", "Famille", (k, i) => PAL[(i + 2) % PAL.length]);
+  /* leviers */
+  const L = [], reste = D.devis.filter(d => d.Statut === "En cours" && dimOk(d)), vo = sum(reste, d => d.Montant);
+  if (att != null && att < OBJ.atteinte){ const under = commerciauxPerf(a, b).filter(c => c.att != null && c.att < OBJ.atteinte).sort((x, y) => x.att - y.att).slice(0, 3);
+    L.push({ c:att < 90 ? "r" : "o", t:"CA sous l'objectif (" + pct(att) + ")", s:under.length ? "Levier : coaching ciblé — " + under.map(u => u.nom + " (" + fr(u.att, 0) + " %)").join(", ") : "Levier : plan d'action commercial" }); }
+  if (cv != null && cv < OBJ.conv) L.push({ c:"r", t:"Conversion basse (" + pct(cv) + " pour " + OBJ.conv + " % visés)", s:"Levier : relancer les " + fr(reste.length) + " devis en cours (" + kmad(vo) + ") et revoir l'offre sur les devis perdus" });
+  if (cur.marge != null && cur.marge < OBJ.marge){ const fm = [...grp(rows, r => r.Famille)].map(([k, v]) => [k, div(100 * sum(v, r => r.Marge), sum(v, r => r.CA_HT))]).sort((x, y) => x[1] - y[1])[0];
+    L.push({ c:"o", t:"Marge sous l'objectif (" + pct(cur.marge) + ")", s:"Levier : limiter les remises" + (fm ? ", famille la plus faible : " + fm[0] + " (" + pct(fm[1]) + ")" : "") }); }
+  if (rt.rate != null && rt.rate < OBJ.retention) L.push({ c:"r", t:"Rétention à " + pct(rt.rate) + " (objectif " + OBJ.retention + " %)", s:"Levier : campagne de relance des clients inactifs (onglet Clients)" });
+  if (dPa && dPa.cls === "bad") L.push({ c:"o", t:"Panier moyen en baisse", s:"Levier : ventes additionnelles et packs (maintenance + consommables)" });
+  if (!L.length) L.push({ c:"g", t:"Indicateurs au vert", s:"Maintenir la cadence ; fixer un objectif plus ambitieux" });
+  $("acts").innerHTML = L.map((x, i) => `<div class="act ${x.c}" style="animation:fadeIn .5s ${i * 80}ms backwards"><div><b>${esc(x.t)}</b><small>${esc(x.s)}</small></div></div>`).join("");
+}
+function commerciauxPerf(a, b){
+  const noms = uniq(D.ventes.map(r => r.Commercial)), cr = Vr(a, b, true).filter(r => (!F.zone || r.Zone === F.zone) && (!F.fam || r.Famille === F.fam) && (!F.canal || r.Canal === F.canal));
+  return noms.map(nom => { const v = cr.filter(r => r.Commercial === nom), ca = sum(v, r => r.CA_HT), ob = (F.zone || F.fam || F.canal) ? null : sum(D.objectifs.filter(o => o.Commercial === nom), o => { const m0 = o.Mois + "-01", m1 = monthEnd(o.Mois.slice(0, 4), o.Mois.slice(5, 7)), lo = a > m0 ? a : m0, hi = b < m1 ? b : m1; return hi < lo ? 0 : o.Objectif_CA * (daysBetween(lo, hi) + 1) / (daysBetween(m0, m1) + 1); });
+    const dv = D.devis.filter(d => d.Commercial === nom && inR(d.Date_Contact, a, b) && (!F.zone || d.Zone === F.zone) && (!F.fam || d.Famille === F.fam) && (!F.canal || d.Canal === F.canal)), eq = (D.ventes.find(r => r.Commercial === nom) || {}).Equipe;
+    const op = D.devis.filter(d => d.Commercial === nom && d.Statut === "En cours");
+    return { nom, eq, ca, n:v.length, ob, att:ob ? 100 * ca / ob : null, marge:div(100 * sum(v, r => r.Marge), ca), conv:conv(dv), panier:div(ca, v.length), cycle:avg(dv.filter(d => d.Cycle_j != null), d => d.Cycle_j), pipe:sum(op, d => d.Montant) }; });
+}
+
+/* =================== 2. Pipeline & conversion =================== */
+function pgPipe(){
+  const [a, b] = range(), dv = Dr(a, b), open = D.devis.filter(d => d.Statut === "En cours" && dimOk(d));
+  $("count").textContent = fr(dv.length) + " opportunités créées · " + fr(open.length) + " en cours à ce jour";
+  const won = dv.filter(d => d.Statut === "Gagné"), lost = dv.filter(d => d.Statut === "Perdu"), cv = conv(dv), cyc = avg(won, d => d.Cycle_j);
+  showKpis("k-pipe", [
+    K("Pipeline ouvert", sum(open, d => d.Montant), kmad, fr(open.length) + " opportunités · état à ce jour"),
+    K("Pipeline pondéré", sum(open, d => d.Montant * (POIDS[d.Etape] || 0)), kmad, "Pondération 10 % / 40 % / 70 % par étape"),
+    K("Taux de conversion", cv, pct, "Objectif ≥ " + OBJ.conv + " % · " + fr(won.length) + " gagnés, " + fr(lost.length) + " perdus", goal(cv, OBJ.conv)),
+    K("Valeur des affaires gagnées", sum(won, d => d.Montant), kmad, fr(won.length) + " devis signés"),
+    K("Cycle de vente moyen", cyc, v => fr(v, 1) + " j", "Objectif ≤ " + OBJ.cycle + " j · contact → signature", goal(cyc, OBJ.cycle, false)),
+    K("Valeur des affaires perdues", sum(lost, d => d.Montant), kmad, fr(lost.length) + " devis perdus", lost.length > won.length * 2 ? "bad" : "")
+  ]);
+  const has = dv.length > 0, emis = dv.filter(d => d.Date_Devis).length;
+  mk("c-p1", barCfg({ h:true, labels:["Opportunités", "Devis émis", "Affaires gagnées"], sets:[{ label:"Nombre", colors:[COL.gold, COL.blue, COL.ok], data:[dv.length, emis, won.length] }], vals:true, fmt:v => fr(v), tip:c => " " + fr(c.parsed.x) + " (" + pct(100 * c.parsed.x / dv.length) + " des opportunités)" }), has);
+  const coms = uniq(open.map(d => d.Commercial)), etapes = ["Prospect", "Devis envoyé", "Négociation"];
+  legend("lg-p2", etapes, etapes.map(e => ETC[e]));
+  mk("c-p2", barCfg({ h:true, stack:true, labels:coms, sets:etapes.map(e => ({ label:e, color:ETC[e], data:coms.map(c => Math.round(sum(open.filter(d => d.Commercial === c && d.Etape === e), d => d.Montant) / 100) / 10) })), click:i => drill("com", coms[i]), tip:c => " " + c.dataset.label + " : " + fr(c.parsed.x, 1) + " k" + DEVISE }), coms.length > 0, "Aucune opportunité en cours");
+  const cp = commerciauxPerf(a, b).filter(c => c.conv != null && (!F.com || c.nom === F.com || true)).sort((x, y) => y.conv - x.conv);
+  mk("c-p3", barCfg({ h:true, labels:cp.map(c => c.nom), sets:[{ label:"Conversion", colors:cp.map(c => hl(c.nom, F.com, c.conv >= OBJ.conv ? COL.ok : COL.bad)), data:cp.map(c => +c.conv.toFixed(1)) }], target:[OBJ.conv], vals:true, fmt:v => fr(v, 1) + " %", click:i => drill("com", cp[i].nom), tip:c => " " + fr(c.parsed.x, 1) + " %" }), cp.length > 0);
+  const fam = [...grp(won.filter(d => d.Cycle_j != null), d => d.Famille)].map(([k, v]) => [k, avg(v, d => d.Cycle_j)]).sort((x, y) => y[1] - x[1]);
+  mk("c-p4", barCfg({ h:false, labels:fam.map(x => x[0]), sets:[{ label:"Cycle", colors:fam.map(x => hl(x[0], F.fam, x[1] <= OBJ.cycle ? COL.teal : COL.bad)), data:fam.map(x => +x[1].toFixed(1)) }], target:[OBJ.cycle], vals:true, fmt:v => fr(v, 0) + " j", click:i => drill("fam", fam[i][0]), tip:c => " " + fr(c.parsed.y, 1) + " jours" }), fam.length > 0);
+  const top = [...open].map(d => ({ ...d, age:daysBetween(d.Date_Contact, REF) })).sort((x, y) => y.Montant - x.Montant).slice(0, 10);
+  $("t-p").innerHTML = tbl([["Devis"], ["Client"], ["Commercial"], ["Famille"], ["Étape"], ["Montant", "n"], ["Âge", "n"], ["Action"]],
+    rowsHtml(top, (d, i) => `<tr class="fade" style="animation-delay:${i * 40}ms"><td>${esc(d.Devis_ID)}</td><td>${esc(d.Client_ID)}</td><td>${esc(d.Commercial)}</td><td>${esc(d.Famille)}</td><td>${esc(d.Etape)}</td><td class="n g">${mad(d.Montant)}</td><td class="n ${d.age > 45 ? "r" : ""}">${d.age} j</td><td class="${d.age > 45 ? "r" : "a"}">${d.age > 45 ? "Relancer" : d.Etape === "Négociation" ? "Conclure" : "Suivre"}</td></tr>`));
+}
+
+/* =================== 3. Commerciaux =================== */
+function pgCom(){
+  const [a, b] = range(), perf = commerciauxPerf(a, b).filter(c => c.n > 0 || c.pipe > 0);
+  const all = perf.filter(c => !F.com || c.nom === F.com || true), rows = Vr(a, b);
+  $("count").textContent = fr(perf.length) + " commerciaux · " + dateFR(a) + " → " + dateFR(b);
+  const best = k => [...perf].filter(c => c[k] != null).sort((x, y) => y[k] - x[k])[0], hasObj = perf.some(c => c.att != null), okN = perf.filter(c => c.att != null && c.att >= OBJ.atteinte).length;
+  const tot = sum(perf, c => c.ca), tob = hasObj ? sum(perf, c => c.ob) : null, bc = best("ca"), bv = best("conv"), bm = best("marge");
+  showKpis("k-com", [
+    T("Meilleur CA", bc ? bc.nom : "n/d", bc ? kmad(bc.ca) + " · " + pct(100 * bc.ca / tot) + " du total" : ""),
+    K("Atteinte globale", tob ? 100 * tot / tob : null, pct, tob ? "CA ÷ objectifs cumulés" : "Disponible sans filtre zone / famille / canal", goal(tob ? 100 * tot / tob : null, OBJ.atteinte)),
+    T("Commerciaux ≥ objectif", hasObj ? okN + " / " + perf.length : "n/d", hasObj ? "Au moins " + OBJ.atteinte + " % de leur objectif" : "Objectif non disponible", hasObj ? (okN >= perf.length / 2 ? "ok" : "bad") : ""),
+    T("Meilleure conversion", bv ? bv.nom : "n/d", bv ? pct(bv.conv) + " · objectif ≥ " + OBJ.conv + " %" : ""),
+    T("Meilleure marge", bm ? bm.nom : "n/d", bm ? pct(bm.marge) + " · objectif ≥ " + OBJ.marge + " %" : ""),
+    K("CA moyen par commercial", perf.length ? tot / perf.length : null, kmad, "Sur la période filtrée")
+  ]);
+  const has = perf.length > 0;
+  const byAtt = hasObj ? [...perf].sort((x, y) => y.att - x.att) : [...perf].sort((x, y) => y.ca - x.ca);
+  $("h-m1").textContent = hasObj ? "Atteinte de l'objectif par commercial" : "CA par commercial"; $("p-m1").textContent = hasObj ? "CA ÷ objectif de la période. Pointillé = 100 %. Cliquez pour isoler." : "CA HT (k MAD). Cliquez pour isoler.";
+  mk("c-m1", barCfg({ h:true, labels:byAtt.map(c => c.nom), sets:[{ label:"Atteinte", colors:byAtt.map(c => hl(c.nom, F.com, hasObj ? (c.att >= OBJ.atteinte ? COL.ok : COL.bad) : COL.cu)), data:byAtt.map(c => hasObj ? +c.att.toFixed(1) : Math.round(c.ca / 100) / 10) }], target:hasObj ? [100] : [], vals:true, fmt:v => hasObj ? fr(v, 0) + " %" : fr(v, 0) + " k", click:i => drill("com", byAtt[i].nom), tip:c => hasObj ? " " + fr(c.parsed.x, 1) + " % de l'objectif" : " " + fr(c.parsed.x, 1) + " k" + DEVISE }), has);
+  const bmg = [...perf].filter(c => c.marge != null).sort((x, y) => y.marge - x.marge);
+  mk("c-m2", barCfg({ h:true, labels:bmg.map(c => c.nom), sets:[{ label:"Marge", colors:bmg.map(c => hl(c.nom, F.com, c.marge >= OBJ.marge ? COL.teal : COL.bad)), data:bmg.map(c => +c.marge.toFixed(1)) }], target:[OBJ.marge], vals:true, fmt:v => fr(v, 1) + " %", click:i => drill("com", bmg[i].nom), tip:c => " " + fr(c.parsed.x, 1) + " %" }), bmg.length > 0);
+  const ms = uniq(rows.map(r => ymOf(r.Date))), multi = new Set(ms.map(m => m.slice(0, 4))).size > 1, noms = perf.map(c => c.nom);
+  const base = Vr(a, b, true).filter(r => (!F.zone || r.Zone === F.zone) && (!F.fam || r.Famille === F.fam) && (!F.canal || r.Canal === F.canal)), ms2 = uniq(base.map(r => ymOf(r.Date))), multi2 = new Set(ms2.map(m => m.slice(0, 4))).size > 1;
+  legend("lg-m3", noms, noms.map((n, i) => PAL[i % PAL.length]));
+  mk("c-m3", lineCfg({ labels:ms2.map(m => monthLabel(m, multi2)), sets:noms.map((n, i) => ({ label:n, color:hl(n, F.com, PAL[i % PAL.length]), data:ms2.map(m => Math.round(sum(base.filter(r => r.Commercial === n && ymOf(r.Date) === m), r => r.CA_HT) / 100) / 10) })), tip:c => " " + c.dataset.label + " : " + fr(c.parsed.y, 1) + " k" + DEVISE }), has && ms2.length > 0);
+  const sorted = [...perf].sort((x, y) => y.ca - x.ca);
+  $("t-m").innerHTML = tbl([["#", "n"], ["Commercial"], ["CA HT", "n"], ["Objectif", "n"], ["Atteinte", "n"], ["Marge", "n"], ["Conversion", "n"], ["Panier", "n"], ["Cycle", "n"], ["Pipeline", "n"]],
+    rowsHtml(sorted, (c, i) => `<tr class="click fade ${F.com === c.nom ? "sel" : ""}" data-com="${esc(c.nom)}" style="animation-delay:${i * 40}ms"><td class="n">${i + 1}</td><td><b>${esc(c.nom)}</b></td><td class="n">${mad(c.ca)}</td><td class="n">${c.ob != null ? mad(c.ob) : "n/d"}</td><td class="n ${c.att == null ? "" : c.att >= OBJ.atteinte ? "g" : "r"}">${pct(c.att)}</td><td class="n ${c.marge >= OBJ.marge ? "g" : "r"}">${pct(c.marge)}</td><td class="n ${c.conv == null ? "" : c.conv >= OBJ.conv ? "g" : "r"}">${pct(c.conv)}</td><td class="n">${mad(c.panier)}</td><td class="n">${c.cycle == null ? "n/d" : fr(c.cycle, 1) + " j"}</td><td class="n">${kmad(c.pipe)}</td></tr>`));
+  document.querySelectorAll("#t-m tr.click").forEach(tr => tr.addEventListener("click", () => drill("com", tr.dataset.com)));
+  const last = [...rows].sort((x, y) => y.Date.localeCompare(x.Date) || y.CA_HT - x.CA_HT).slice(0, 14);
+  $("t-m2").innerHTML = tbl([["Date"], ["Client"], ["Famille"], ["CA HT", "n"]], rowsHtml(last, (r, i) => `<tr class="fade" style="animation-delay:${i * 30}ms"><td>${dateFR(r.Date)}</td><td>${esc(r.Client_ID)}</td><td>${esc(r.Famille)}</td><td class="n g">${mad(r.CA_HT)}</td></tr>`));
+}
+
+/* =================== 4. Clients & fidélisation =================== */
+function pgCli(){
+  const [a, b] = range(), rows = Vr(a, b), rt = retention(a, b);
+  const clients = [...grp(rows, r => r.Client_ID)].map(([id, v]) => ({ id, ca:sum(v, r => r.CA_HT), n:v.length, last:v.reduce((m, r) => r.Date > m ? r.Date : m, ""), c:CL[id] || {} }));
+  const nouveaux = clients.filter(c => c.c.Premiere_Commande && c.c.Premiere_Commande >= a), ca = sum(rows, r => r.CA_HT);
+  const caExist = sum(rows.filter(r => CL[r.Client_ID] && CL[r.Client_ID].Premiere_Commande < a), r => r.CA_HT), hasPrev = a > MIN;
+  $("count").textContent = fr(clients.length) + " clients actifs sur la période";
+  showKpis("k-cli", [
+    K("Clients actifs", clients.length, v => fr(v), "Au moins une commande"),
+    K("Nouveaux clients", nouveaux.length, v => fr(v), "1re commande sur la période"),
+    K("CA des clients existants", hasPrev ? div(100 * caExist, ca) : null, pct, hasPrev ? kmad(caExist) + " sur " + kmad(ca) : "Choisir une année ou un mois"),
+    K("Rétention (12 mois glissants)", rt.rate, pct, rt.rate == null ? "Historique < 12 mois" : "Objectif ≥ " + OBJ.retention + " %", goal(rt.rate, OBJ.retention)),
+    K("Taux d'attrition (churn)", rt.rate == null ? null : 100 - rt.rate, pct, rt.rate == null ? "n/d" : fr(rt.n - rt.kept) + " clients perdus", rt.rate == null ? "" : goal(100 - rt.rate, 100 - OBJ.retention, false)),
+    K("CA moyen par client", div(ca, clients.length), kmad, fr(div(rows.length, clients.length), 1) + " commandes / client")
+  ]);
+  const has = rows.length > 0, ms = uniq(rows.map(r => ymOf(r.Date))), multi = new Set(ms.map(m => m.slice(0, 4))).size > 1;
+  const isNew = r => { const p = CL[r.Client_ID]; return p && ymOf(p.Premiere_Commande) === ymOf(r.Date); };
+  legend("lg-c1", ["Nouveaux clients", "Clients récurrents"], [COL.gold, COL.teal]);
+  mk("c-c1", barCfg({ stack:true, labels:ms.map(m => monthLabel(m, multi)), sets:[{ label:"Nouveaux clients", color:COL.gold, data:ms.map(m => Math.round(sum(rows.filter(r => ymOf(r.Date) === m && isNew(r)), r => r.CA_HT) / 100) / 10) },
+    { label:"Clients récurrents", color:COL.teal, data:ms.map(m => Math.round(sum(rows.filter(r => ymOf(r.Date) === m && !isNew(r)), r => r.CA_HT) / 100) / 10) }], tip:c => " " + c.dataset.label + " : " + fr(c.parsed.y, 1) + " k" + DEVISE }), has);
+  const top = [...clients].sort((x, y) => y.ca - x.ca).slice(0, 10);
+  mk("c-c2", barCfg({ h:true, labels:top.map(c => c.id), sets:[{ label:"CA", color:COL.cu, data:top.map(c => Math.round(c.ca / 100) / 10) }], vals:true, fmt:v => fr(v, 0) + " k", tip:c => " " + fr(c.parsed.x, 1) + " k" + DEVISE }), top.length > 0);
+  $("t-c").innerHTML = tbl([["Client"], ["Type"], ["Zone"], ["Commercial"], ["CA HT", "n"], ["Commandes", "n"], ["Dernière commande"]],
+    rowsHtml(top, (c, i) => `<tr class="fade" style="animation-delay:${i * 40}ms"><td><b>${esc(c.id)}</b></td><td>${esc(c.c.Type || "")}</td><td>${esc(c.c.Zone || "")}</td><td>${esc(c.c.Commercial || "")}</td><td class="n g">${mad(c.ca)}</td><td class="n">${c.n}</td><td>${dateFR(c.last)}</td></tr>`));
+  const hist = [...grp(D.ventes.filter(dimOk), r => r.Client_ID)].map(([id, v]) => ({ id, ca:sum(v, r => r.CA_HT), last:v.reduce((m, r) => r.Date > m ? r.Date : m, ""), c:CL[id] || {} }))
+    .map(c => ({ ...c, j:daysBetween(c.last, REF) })).filter(c => c.j > OBJ.relance).sort((x, y) => y.ca - x.ca).slice(0, 10);
+  $("t-c2").innerHTML = tbl([["Client"], ["Commercial"], ["CA hist.", "n"], ["Inactif", "n"]], rowsHtml(hist, (c, i) => `<tr class="fade" style="animation-delay:${i * 40}ms"><td><b>${esc(c.id)}</b></td><td>${esc(c.c.Commercial || "")}</td><td class="n">${mad(c.ca)}</td><td class="n r">${c.j} j</td></tr>`));
+}
+
+/* ---------- Navigation & filtres ---------- */
+const TITLES = { dir:"Vue direction", pipe:"Pipeline & conversion", com:"Commerciaux", cli:"Clients & fidélisation" };
+const PAGES = { dir:{ fn:pgDir, has:() => D.ventes.length }, pipe:{ fn:pgPipe, has:() => D.devis.length }, com:{ fn:pgCom, has:() => D.ventes.length }, cli:{ fn:pgCli, has:() => D.ventes.length } };
+const list = (id, items, all) => { const el = $(id), cur = el.value; el.innerHTML = `<option value="">${all}</option>` + items.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(""); el.value = items.some(i => i[0] === cur) ? cur : ""; };
+const SEL = { lAnnee:"annee", lMois:"mois", lCom:"com", lZone:"zone", lFam:"fam", lCanal:"canal", lCmp:"cmp" };
+function syncSelects(){ for (const id in SEL){ $(id).value = F[SEL[id]]; $(id).classList.toggle("act", id !== "lCmp" && F[SEL[id]] !== ""); } }
+function start(){
+  MIN = D.ventes.reduce((m, r) => !m || r.Date < m ? r.Date : m, ""); CL = Object.fromEntries(D.clients.map(c => [c.Client_ID, c]));
+  const yrs = uniq(D.ventes.map(r => r.Date.slice(0, 4)));
+  list("lAnnee", yrs.map(y => [y, y]), "Toutes"); list("lMois", MN.map((m, i) => [String(i + 1).padStart(2, "0"), m[0].toUpperCase() + m.slice(1)]), "Tous");
+  list("lCom", uniq(D.ventes.map(r => r.Commercial)).map(x => [x, x]), "Tous"); list("lZone", uniq(D.ventes.map(r => r.Zone)).map(x => [x, x]), "Toutes");
+  list("lFam", uniq(D.ventes.map(r => r.Famille)).map(x => [x, x]), "Toutes"); list("lCanal", uniq(D.ventes.map(r => r.Canal)).map(x => [x, x]), "Tous");
+  Object.assign(F, { annee:yrs[yrs.length - 1] || "", mois:"", com:"", zone:"", fam:"", canal:"", cmp:"prev" }); syncSelects(); $("refDate").textContent = dateFR(REF); render();
+}
+function render(){
+  document.querySelectorAll(".rail #tabs button").forEach(b => b.classList.toggle("on", b.dataset.p === PAGE));
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.dataset.p === PAGE));
+  $("ptitle").textContent = TITLES[PAGE]; syncSelects();
+  const pg = document.querySelector(`.page[data-p="${PAGE}"]`), ok = PAGES[PAGE].has() > 0, [a, b] = range();
+  pg.classList.toggle("nodata", !ok || !Vr(a, b).length);
+  if (ok) PAGES[PAGE].fn(); else $("count").textContent = "";
+  countUp();
+}
+for (const id in SEL) $(id).addEventListener("change", e => { F[SEL[id]] = e.target.value; if (id === "lMois" && F.mois && !F.annee) F.annee = uniq(D.ventes.map(r => r.Date.slice(0, 4))).pop(); if (id === "lAnnee" && !F.annee) F.mois = ""; render(); });
+$("reset").addEventListener("click", () => { start(); $("msg").textContent = ""; });
+$("tabs").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; PAGE = b.dataset.p; render(); });
+loadSample(); start();
+</script>
+</body>
+</html>
